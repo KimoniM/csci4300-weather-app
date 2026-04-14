@@ -1,6 +1,4 @@
-
 package com.example.csci4300weather
-
 
 import android.os.Bundle
 import android.util.Log
@@ -9,7 +7,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -25,29 +22,35 @@ import coil.compose.rememberAsyncImagePainter
 import com.example.csci4300weather.ui.theme.CSCI4300WeatherTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.launch
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.GET
 import retrofit2.http.Query
 
-
-
 // OpenWeather API Base URL
 private const val BASE_URL = "https://api.openweathermap.org/data/2.5/"
-private const val API_KEY = "69c80627b05839b4fe3e33bbe182a797" // Replace with your API key
+private const val API_KEY = "69c80627b05839b4fe3e33bbe182a797" // Replace with your API key if needed
 
-// Weather Data Model
+// Weather response model
 data class WeatherResponse(
     val main: Main,
     val weather: List<Weather>
 )
 
-data class Main(val temp: Float)
+// Main weather values from the API
+data class Main(
+    val temp: Float,
+    val feels_like: Float,
+    val humidity: Int
+)
 
-data class Weather(val description: String, val icon: String)
+// Weather condition details
+data class Weather(
+    val description: String,
+    val icon: String
+)
 
-// Retrofit API Interface
+// Retrofit API interface
 interface WeatherService {
     @GET("weather")
     suspend fun getWeather(
@@ -57,7 +60,7 @@ interface WeatherService {
     ): WeatherResponse
 }
 
-// Retrofit Instance
+// Creates the Retrofit weather service
 fun createWeatherService(): WeatherService {
     return Retrofit.Builder()
         .baseUrl(BASE_URL)
@@ -83,11 +86,10 @@ fun WeatherApp() {
     var city by remember { mutableStateOf("") }
     var weather by remember { mutableStateOf<WeatherResponse?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    var fetchWeatherTrigger by remember { mutableStateOf(false) } // New state to trigger API call
+    var fetchWeatherTrigger by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
-    val coroutineScope = rememberCoroutineScope()
 
-    // **LaunchedEffect now runs API call safely**
+    // Runs the API call when the user presses the button
     LaunchedEffect(fetchWeatherTrigger) {
         if (fetchWeatherTrigger) {
             try {
@@ -95,7 +97,7 @@ fun WeatherApp() {
                 val service = createWeatherService()
                 val response = service.getWeather(city, API_KEY)
 
-                withContext(Dispatchers.Main) { // UI update
+                withContext(Dispatchers.Main) {
                     weather = response
                     errorMessage = null
                     Log.d("WeatherApp", "Weather received: $response")
@@ -104,7 +106,7 @@ fun WeatherApp() {
                 Log.e("WeatherApp", "Error fetching weather: ${e.message}", e)
                 errorMessage = "Failed to fetch weather. Try again."
             } finally {
-                fetchWeatherTrigger = false // Reset trigger
+                fetchWeatherTrigger = false
             }
         }
     }
@@ -128,24 +130,47 @@ fun WeatherApp() {
                     .fillMaxWidth()
                     .padding(16.dp)
             )
-            Button(onClick = {
-                Log.d("WeatherApp", "Get Weather button clicked!")
-                if (city.isNotEmpty()) {
-                    fetchWeatherTrigger = true // **Trigger API call**
-                } else {
-                    Log.d("WeatherApp", "City input is empty!")
+
+            Button(
+                onClick = {
+                    Log.d("WeatherApp", "Get Weather button clicked!")
+                    if (city.isNotEmpty()) {
+                        fetchWeatherTrigger = true
+                    } else {
+                        errorMessage = "Please enter a city name."
+                    }
                 }
-            }) {
+            ) {
                 Text("Get Weather")
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
 
             errorMessage?.let { message ->
                 Text(text = message, color = Color.Red)
             }
 
+            // Displays the current weather, plus the new feels-like and humidity values
             weather?.let { data ->
-                Text("Temperature: ${data.main.temp}°C", style = MaterialTheme.typography.headlineMedium)
-                Text("Condition: ${data.weather[0].description}", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    text = "Temperature: ${data.main.temp}°C",
+                    style = MaterialTheme.typography.headlineMedium
+                )
+
+                Text(
+                    text = "Feels Like: ${data.main.feels_like}°C",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+
+                Text(
+                    text = "Humidity: ${data.main.humidity}%",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+
+                Text(
+                    text = "Condition: ${data.weather[0].description}",
+                    style = MaterialTheme.typography.bodyLarge
+                )
 
                 val iconUrl = "https://openweathermap.org/img/wn/${data.weather[0].icon}.png"
                 Image(
@@ -157,7 +182,6 @@ fun WeatherApp() {
         }
     }
 }
-
 
 @Preview(showBackground = true)
 @Composable
