@@ -3,7 +3,8 @@
 This project was updated to display:
 - Feels-like temperature
 - Humidity
-
+## Features Added
+- Feels-like temperature and humidity display
 ## How to Test
 1. Run the app in Android Studio.
 2. Enter a city name.
